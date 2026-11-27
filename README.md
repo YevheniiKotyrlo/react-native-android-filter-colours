@@ -1,79 +1,36 @@
-# react-native-android-filter-colours
+# React Native Android: the colour a `filter` list draws over a red box
 
-![Build](https://github.com/YevheniiKotyrlo/react-native-android-filter-colours/workflows/Pre%20Merge%20Checks/badge.svg)
+`ReproducerApp/App.tsx` draws a 200 × 200 `rgb(255, 0, 0)` box, centred on a white screen, with the `filter` list in
+`ReproducerApp/filter.json`: `[{"invert":1},{"sepia":1}]`.
 
-This is your new React Native Reproducer project.
+CSS applies the functions in the order written: `invert(1)` turns the red to `rgb(0, 255, 255)`, and `sepia(1)` turns
+that to `rgb(244, 218, 170)`. In reverse order, `sepia(1)` first and `invert(1)` after it, the box is
+`rgb(155, 166, 186)`.
 
-# Reproducer TODO list
+## Steps
 
-- [x] 1. Create a new reproducer project.
-- [ ] 2. Git clone your repository locally.
-- [ ] 3. Edit the project to reproduce the failure you're seeing.
-- [ ] 4. Push your changes, so that Github Actions can run the CI.
-- [ ] 5. Make sure the repository is public and share the link with the issue you reported.
-
-# How to use this Reproducer
-
-This project has been created with `npx @react-native-community/cli init` and is a vanilla React Native app.
-
-> [!IMPORTANT]  
-> Make sure you have completed the [React Native - Environment Setup](https://reactnative.dev/docs/set-up-your-environment) so that you have a working environment locally.
-
-## Step 1: Start the Metro Server
-
-First, you will need to start **Metro**, the JavaScript _bundler_ that ships _with_ React Native.
-
-To start Metro, run the following command from the _root_ of your React Native project:
-
-```bash
-# using npm
-npm start
-
-# OR using Yarn
-yarn start
-```
-
-## Step 2: Start your Application
-
-Let Metro Bundler run in its _own_ terminal. Open a _new_ terminal from the _root_ of your React Native project. Run the following command to start your _Android_ or _iOS_ app:
-
-### For Android
-
-```bash
-# using npm
-npm run android
-
-# OR using Yarn
+```sh
+cd ReproducerApp
+yarn install
 yarn android
 ```
 
-### For iOS
+The box shows `rgb(155, 166, 186)`, a grey blue, where `rgb(244, 218, 170)`, a light tan, is expected.
 
-First, make sure you install dependencies with:
+## The script
 
-```bash
-cd ios && bundle install && bundle exec pod install
+`reproduce-android.sh` runs the same on the device adb is attached to (`ANDROID_SERIAL` names one of several), with
+the `filter` list given as its one argument in React Native's object notation, `[{"invert":1},{"sepia":1}]` when none is
+given:
+
+```sh
+./reproduce-android.sh '[{"invert":1},{"sepia":1}]'
 ```
 
-Then you can run the iOS app with:
-
-```bash
-# using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
-```
-
-If everything is set up _correctly_, you should see your new app running in your _Android Emulator_ or _iOS Simulator_ shortly provided you have set up your emulator/simulator correctly.
-
-This is one way to run your app — you can also run it directly from within Android Studio and Xcode respectively.
-
-## Step 3: Modifying your App
-
-Now that you have successfully run the app, let's modify it.
-
-1. Open `App.tsx` in your text editor of choice and edit some lines.
-2. For **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Developer Menu** (<kbd>Ctrl</kbd> + <kbd>M</kbd> (on Window and Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (on macOS)) to see your changes!
-
-   For **iOS**: Hit <kbd>Cmd ⌘</kbd> + <kbd>R</kbd> in your iOS Simulator to reload the app and see your changes!
+It writes the list to `ReproducerApp/filter.json`, builds and installs the release app, launches it, and reads the
+colour at the box's centre from a screenshot. `read-colour.mjs` computes the colour the list gives in the order
+written, as [CSS Filter Effects](https://drafts.fxtf.org/filter-effects-1/#filter-functions) defines each function, and
+the colours of two other orders: the list reversed, for a list of colour functions alone, and the list without the
+functions before a blur of 0.5 or less, on Android 12 and later. The script exits 0 when the box shows the order
+written, 1 when it shows one of the other two, and 2 when a step fails, the list draws the same colour either way, or
+the box shows another colour. It leaves the screenshot in `ReproducerApp/tmp/`.
