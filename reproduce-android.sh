@@ -23,9 +23,9 @@ yarn install --frozen-lockfile
 abi=$(adb shell getprop ro.product.cpu.abi | tr -d '\r')
 step ./gradlew assembleRelease -PreactNativeArchitectures="$abi"
 (cd android && ./gradlew --quiet assembleRelease "-PreactNativeArchitectures=$abi")
-adb uninstall "$package" > /dev/null 2>&1 || true
-step adb install app-release.apk
-timeout 600 adb install android/app/build/outputs/apk/release/app-release.apk > /dev/null ||
+# Installed over an earlier build, which the debug keystore signs as it signs this one.
+step adb install -r -d app-release.apk
+timeout 600 adb install -r -d android/app/build/outputs/apk/release/app-release.apk > /dev/null ||
   { echo 'the install failed or did not finish within 600 s' >&2; exit 2; }
 
 adb logcat -c
